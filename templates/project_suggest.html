@@ -37,7 +37,10 @@
 
                         <div class="mb-3">
                             {{ form.estimated_time.label(class="form-label fw-bold") }}
-                            {{ form.estimated_time(class="form-control") }}
+                            {{ form.estimated_time(class="form-control", inputmode="numeric", placeholder="e.g. 10 or 10 hrs") }}
+                            {% for error in form.estimated_time.errors %}
+                            <div class="text-danger small" role="alert">{{ error }}</div>
+                            {% endfor %}
                         </div>
 
                         <div class="text-center">

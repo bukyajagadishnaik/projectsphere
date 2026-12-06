@@ -32,6 +32,30 @@ class DemoDataSeederTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.headers['Location'], '/')
 
+        prediction = client.post(
+            '/predict',
+            data={
+                'domain': 'Web Development',
+                'difficulty': 'beginner',
+                'skills': 'Python',
+                'estimated_time': '10 hrs',
+            },
+        )
+        self.assertEqual(prediction.status_code, 200)
+        self.assertIn(b'Project Suggestion', prediction.data)
+
+        invalid_prediction = client.post(
+            '/predict',
+            data={
+                'domain': 'Web Development',
+                'difficulty': 'beginner',
+                'skills': 'Python',
+                'estimated_time': 'ten hours',
+            },
+        )
+        self.assertEqual(invalid_prediction.status_code, 200)
+        self.assertIn(b'Enter a positive whole number of hours', invalid_prediction.data)
+
     def test_seed_is_idempotent_and_preserves_existing_records(self):
         app.config.update(
             TESTING=True,

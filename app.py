@@ -8,6 +8,7 @@ from flask_login import UserMixin, LoginManager, login_user, logout_user, login_
 import pandas as pd
 from joblib import load
 import os
+import re
 from werkzeug.utils import secure_filename
 import uuid as uuid
 from sqlalchemy import func, extract, or_
@@ -45,6 +46,14 @@ def load_user(user_id):
         return user
     return Students.query.get(user_id)
 
+def parse_estimated_hours(value):
+    match = re.fullmatch(r'\s*(\d+)\s*(?:h|hr|hrs|hour|hours)?\s*', value, re.IGNORECASE)
+    if not match:
+        return None
+
+    hours = int(match.group(1))
+    return hours if hours > 0 else None
+
 @app.route('/predict', methods=['GET', 'POST'])
 def predict():
     form = SuggestProjectForm()
@@ -55,7 +64,10 @@ def predict():
         domain = form.domain.data
         difficulty = form.difficulty.data
         required_skills = form.skills.data
-        estimated_time = form.estimated_time.data
+        estimated_time = parse_estimated_hours(form.estimated_time.data)
+        if estimated_time is None:
+            form.estimated_time.errors.append('Enter a positive whole number of hours, e.g. 10 or 10 hrs.')
+            return render_template('project_suggest.html', form=form)
         
         print(domain, difficulty, required_skills, estimated_time)
         
@@ -64,7 +76,7 @@ def predict():
             'domain': [domain],
             'difficulty': [difficulty],
             'required_skills': [required_skills],
-            'estimated_time': [int(estimated_time)]
+            'estimated_time': [estimated_time]
         })
         print(input_data)
         
