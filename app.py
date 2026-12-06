@@ -594,7 +594,7 @@ def login():
     return render_template(
         "login.html",
         form=form,
-        demo_accounts_enabled=demo_credentials_are_seeded()
+        demo_accounts_enabled=app.config['ENABLE_DEMO_ACCOUNTS']
     )
 
 @app.route('/logout',methods = ["GET","POST"])
@@ -836,28 +836,17 @@ def initialize_database():
         return
 
     db.create_all()
+    if app.config['ENABLE_DEMO_ACCOUNTS']:
+        from seed_demo_data import seed_demo_data
+
+        try:
+            seed_demo_data()
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            app.logger.exception('Failed to seed enabled demo accounts.')
+            raise
     app.extensions['projectsphere_database_initialized'] = True
-
-def demo_credentials_are_seeded():
-    if not app.config['ENABLE_DEMO_ACCOUNTS']:
-        return False
-
-    demo_accounts = (
-        (Students, 'DEMO-STUDENT', 'student@example.com'),
-        (Professors, 'DEMO-PROF', 'professor@example.com'),
-        (Professors, 'DEMO-HOD', 'hod@example.com'),
-        (Directors, 'DEMO101', 'director@example.com'),
-    )
-    for model, user_id, email in demo_accounts:
-        record = db.session.get(model, user_id)
-        if (
-            record is None
-            or record.email != email
-            or not record.password_hash
-            or not record.verify_password('Test@1234')
-        ):
-            return False
-    return True
 
 if __name__ == "__main__":
     app.run(debug=False)

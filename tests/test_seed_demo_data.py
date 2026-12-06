@@ -5,6 +5,33 @@ from seed_demo_data import seed_demo_data
 
 
 class DemoDataSeederTests(unittest.TestCase):
+    def test_enabled_demos_seed_on_first_request_and_allow_login(self):
+        app.config.update(
+            TESTING=True,
+            WTF_CSRF_ENABLED=False,
+            SQLALCHEMY_DATABASE_URI='sqlite://',
+            ENABLE_DEMO_ACCOUNTS=True,
+        )
+        app.extensions.pop('projectsphere_database_initialized', None)
+        with app.app_context():
+            db.drop_all()
+
+        client = app.test_client()
+        login_page = client.get('/login')
+        self.assertEqual(login_page.status_code, 200)
+        self.assertIn(b'Testing Credentials', login_page.data)
+
+        response = client.post(
+            '/login',
+            data={
+                'login_as': 'student',
+                'id': 'DEMO-STUDENT',
+                'password': 'Test@1234',
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers['Location'], '/')
+
     def test_seed_is_idempotent_and_preserves_existing_records(self):
         app.config.update(
             TESTING=True,

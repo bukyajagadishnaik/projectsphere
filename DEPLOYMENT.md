@@ -2,14 +2,16 @@
 
 Set `SECRET_KEY` and `DATABASE_URL` (or `POSTGRES_URL`) in the Vercel project environment. Use a persistent PostgreSQL database.
 
-After installing the project requirements, seed the configured database once:
+After deploying, set `ENABLE_DEMO_ACCOUNTS=true` and redeploy. On the first request, the app creates missing tables and seeds missing demo records without replacing existing rows.
+
+To seed manually instead, run:
 
 ```powershell
 $env:DATABASE_URL = "<the PostgreSQL URL configured in Vercel>"
 .\venv\Scripts\python.exe seed_demo_data.py
 ```
 
-The script creates missing tables and demo records, preserves existing records, and can be run again safely.
+The script creates missing tables and demo records, preserves existing records, and can be run again safely. If you seed manually, use the same persistent database URL configured in Vercel.
 
 Demo sign-ins use password `Test@1234`:
 
