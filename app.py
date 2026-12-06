@@ -27,6 +27,9 @@ app.config['UPLOAD_FOLDER'] = os.path.join(app.root_path, 'static/images/student
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 
+def hash_password(password):
+    return generate_password_hash(password, method='pbkdf2:sha256:600000')
+
 # Login config
 login_manager = LoginManager()
 login_manager.init_app(app)
@@ -610,7 +613,7 @@ def register_stu():
     if form.validate_on_submit():
         student = Students.query.filter_by(stu_id = form.stu_id.data).first()
         if student is None :
-            password_hash = generate_password_hash(form.password.data)
+            password_hash = hash_password(form.password.data)
             student = Students(stu_id = form.stu_id.data, stu_name = form.stu_name.data , gender = form.gender.data, email = form.email.data , clg_id = form.clg_id.data , year_of_study = form.year_of_study.data , dept = form.department.data , password_hash = password_hash)
             db.session.add(student)
             db.session.commit()
@@ -631,7 +634,7 @@ def register_prof():
     if form.validate_on_submit():
         professor = Professors.query.filter_by(prof_id = form.prof_id.data).first()
         if professor is None :
-            password_hash = generate_password_hash(form.password.data)
+            password_hash = hash_password(form.password.data)
             professors = Professors( prof_id = form.prof_id.data , prof_name = form.prof_name.data, gender = form.gender.data, clg_id = form.clg_id.data,  email = form.email.data , dept = form.department.data , doj = form.date_of_join.data , password_hash = password_hash  ,role = form.role.data)
             db.session.add(professors)
             db.session.commit()
@@ -654,7 +657,7 @@ def register_director():
     if form.validate_on_submit():
         director = Directors.query.filter_by(email = form.email.data).first()
         if director is None :
-            password_hash = generate_password_hash(form.password.data)
+            password_hash = hash_password(form.password.data)
             director = Directors(clg_id = form.clg_id.data, clg_name = form.clg_name.data , director_name = form.director_name.data , email = form.email.data , password_hash = password_hash )
             db.session.add(director)
             db.session.commit()
@@ -725,7 +728,7 @@ class Students(db.Model,UserMixin):
         return self.stu_id
     @password.setter
     def password(self,password):
-        self.password_hash = generate_password_hash(password)
+        self.password_hash = hash_password(password)
     
     def verify_password(self,password):
         return check_password_hash(self.password_hash,password)
@@ -756,7 +759,7 @@ class Professors(db.Model,UserMixin):
     
     @password.setter
     def password(self,password):
-        self.password_hash = generate_password_hash(password)
+        self.password_hash = hash_password(password)
     
     def verify_password(self,password):
         return check_password_hash(self.password_hash,password)
@@ -786,7 +789,7 @@ class Directors(db.Model,UserMixin):
     
     @password.setter
     def password(self,password):
-        self.password_hash = generate_password_hash(password)
+        self.password_hash = hash_password(password)
     
     def verify_password(self,password):
         return check_password_hash(self.password_hash,password)

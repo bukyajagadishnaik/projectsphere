@@ -43,6 +43,10 @@ class DemoDataSeederTests(unittest.TestCase):
             db.drop_all()
             seed_demo_data()
             db.session.commit()
+            self.assertLessEqual(
+                len(db.session.get(Directors, 'DEMO101').password_hash),
+                Directors.password_hash.property.columns[0].type.length,
+            )
 
             initial_counts = (
                 Directors.query.count(),

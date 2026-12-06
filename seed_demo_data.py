@@ -2,8 +2,6 @@
 
 from datetime import date
 
-from werkzeug.security import generate_password_hash
-
 from app import (
     Directors,
     Professors,
@@ -12,6 +10,7 @@ from app import (
     Teams,
     app,
     db,
+    hash_password,
 )
 
 
@@ -50,7 +49,7 @@ def seed_demo_data():
             'clg_name': 'Demo Institute of Technology',
             'director_name': 'Avery Morgan',
             'email': 'director@example.com',
-            'password_hash': generate_password_hash(DEMO_PASSWORD),
+            'password_hash': hash_password(DEMO_PASSWORD),
         },
         match_fields=('email',),
     )
@@ -70,7 +69,7 @@ def seed_demo_data():
             'dept': 'cse',
             'doj': date(2020, 7, 1),
             'role': 'professor',
-            'password_hash': generate_password_hash(DEMO_PASSWORD),
+            'password_hash': hash_password(DEMO_PASSWORD),
         },
         match_fields=('email', 'clg_id', 'role'),
     )
@@ -86,7 +85,7 @@ def seed_demo_data():
             'dept': 'cse',
             'doj': date(2018, 6, 15),
             'role': 'hod',
-            'password_hash': generate_password_hash(DEMO_PASSWORD),
+            'password_hash': hash_password(DEMO_PASSWORD),
         },
         match_fields=('email', 'clg_id', 'role'),
     )
@@ -111,7 +110,7 @@ def seed_demo_data():
                 'clg_id': DEMO_COLLEGE_ID,
                 'dept': 'cse',
                 'year_of_study': '3',
-                'password_hash': generate_password_hash(DEMO_PASSWORD),
+                'password_hash': hash_password(DEMO_PASSWORD),
             },
             match_fields=('email', 'clg_id'),
         )
