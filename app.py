@@ -13,7 +13,12 @@ import uuid as uuid
 from sqlalchemy import func, extract, or_
 
 # Load the model
-ProjectModel = load('./savedModels/projectSuggest.joblib')
+try:
+    model_path = os.path.join(os.path.dirname(__file__), 'savedModels/projectSuggest.joblib')
+    ProjectModel = load(model_path)
+except Exception as exc:
+    ProjectModel = None
+    print(f"Project model could not be loaded: {exc}")
 
 app = Flask(__name__)
 app.config.from_object('config.Config')
@@ -41,6 +46,9 @@ def load_user(user_id):
 def predict():
     form = SuggestProjectForm()
     if form.validate_on_submit():
+        if ProjectModel is None:
+            flash("Project model is unavailable.")
+            return render_template('project_suggest.html', form=form)
         domain = form.domain.data
         difficulty = form.difficulty.data
         required_skills = form.skills.data
@@ -236,7 +244,7 @@ def student_dashboard(stu_id):
         flash("Access restricted to the student.")
         return redirect(url_for('home'))
 
-@app.route("/dashboard/<int:clg_id>")
+@app.route("/dashboard/<string:clg_id>")
 @login_required
 def dashboard(clg_id):
     if current_user.is_authenticated:
@@ -583,7 +591,11 @@ def login():
                 flash("PLogin successful!")
                 return redirect(url_for('home'))
                  
-    return render_template("login.html",form = form)
+    return render_template(
+        "login.html",
+        form=form,
+        demo_accounts_enabled=demo_credentials_are_seeded()
+    )
 
 @app.route('/logout',methods = ["GET","POST"])
 @login_required
@@ -654,7 +666,7 @@ def register_director():
         form.director_name.data = ''
         return render_template('register_director.html' ,form = form , directors = directors)
 
-    prof = Professors.query.filter_by(clg_id = 102).all()
+    prof = Professors.query.filter_by(clg_id='102').all()
     directors = Directors.query.order_by(Directors.date_added).all()
     return render_template('register_director.html' ,form = form , directors = directors,professors = prof)
 
@@ -698,7 +710,7 @@ class Students(db.Model,UserMixin):
     stu_name = db.Column(db.String(200),nullable = False)
     gender = db.Column(db.String(200),nullable = False)
     email = db.Column(db.String(100),nullable = False , unique =True)
-    clg_id = db.Column(db.Integer,db.ForeignKey('directors.clg_id') )
+    clg_id = db.Column(db.String(50), db.ForeignKey('directors.clg_id'))
     dept = db.Column(db.String(200),nullable = False)
     year_of_study = db.Column(db.String(200),nullable = False)
     about_me = db.Column(db.String(250))
@@ -727,7 +739,7 @@ class Professors(db.Model,UserMixin):
     prof_name = db.Column(db.String(200),nullable = False)
     gender = db.Column(db.String(200),nullable = False)
     email = db.Column(db.String(100),nullable = False , unique =True)
-    clg_id = db.Column(db.Integer,db.ForeignKey('directors.clg_id') )
+    clg_id = db.Column(db.String(50), db.ForeignKey('directors.clg_id'))
     dept = db.Column(db.String(200),nullable = False)
     doj = db.Column(db.Date(),nullable = False)
     role = db.Column(db.String(100), nullable = False)
@@ -817,6 +829,35 @@ class Projects(db.Model):
 
     def get_id(self):
         return self.project_id
+
+@app.before_request
+def initialize_database():
+    if app.extensions.get('projectsphere_database_initialized'):
+        return
+
+    db.create_all()
+    app.extensions['projectsphere_database_initialized'] = True
+
+def demo_credentials_are_seeded():
+    if not app.config['ENABLE_DEMO_ACCOUNTS']:
+        return False
+
+    demo_accounts = (
+        (Students, 'DEMO-STUDENT', 'student@example.com'),
+        (Professors, 'DEMO-PROF', 'professor@example.com'),
+        (Professors, 'DEMO-HOD', 'hod@example.com'),
+        (Directors, 'DEMO101', 'director@example.com'),
+    )
+    for model, user_id, email in demo_accounts:
+        record = db.session.get(model, user_id)
+        if (
+            record is None
+            or record.email != email
+            or not record.password_hash
+            or not record.verify_password('Test@1234')
+        ):
+            return False
+    return True
 
 if __name__ == "__main__":
     app.run(debug=False)

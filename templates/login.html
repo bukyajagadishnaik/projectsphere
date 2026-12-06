@@ -59,6 +59,17 @@
                         <a href="" class="btn btn-link text-danger mb-3">Forgot Password?</a>
                     </form>
 
+                    {% if demo_accounts_enabled %}
+                    <div class="mt-3 p-3 rounded border">
+                        <h6 class="text-center mb-3">Testing Credentials</h6>
+                        <div class="small">
+                            <div><strong>Student:</strong> DEMO-STUDENT / Test@1234</div>
+                            <div><strong>Professor:</strong> DEMO-PROF / Test@1234</div>
+                            <div><strong>HOD:</strong> DEMO-HOD / Test@1234</div>
+                            <div><strong>Director:</strong> DEMO101 / Test@1234</div>
+                        </div>
+                    </div>
+                    {% endif %}
 
                 </div>
             </div>

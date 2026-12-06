@@ -1,11 +1,6 @@
 from flask_wtf import FlaskForm 
 from wtforms import StringField,SubmitField ,PasswordField , SelectField ,DateField ,FileField
 from wtforms.validators import DataRequired,EqualTo,Length
-from wtforms_sqlalchemy.fields import QuerySelectField
-
-
-
-
 # User Form 
 class StudentForm(FlaskForm):
     stu_id = StringField("Student Id" , validators=[DataRequired()])

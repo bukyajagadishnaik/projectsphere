@@ -1,0 +1,53 @@
+import unittest
+
+from app import Directors, Professors, Projects, Students, Teams, app, db
+from seed_demo_data import seed_demo_data
+
+
+class DemoDataSeederTests(unittest.TestCase):
+    def test_seed_is_idempotent_and_preserves_existing_records(self):
+        app.config.update(
+            TESTING=True,
+            SQLALCHEMY_DATABASE_URI='sqlite://',
+            ENABLE_DEMO_ACCOUNTS=True,
+        )
+
+        with app.app_context():
+            db.drop_all()
+            seed_demo_data()
+            db.session.commit()
+
+            initial_counts = (
+                Directors.query.count(),
+                Professors.query.count(),
+                Students.query.count(),
+                Teams.query.count(),
+                Projects.query.count(),
+            )
+            director = db.session.get(Directors, 'DEMO101')
+            director.director_name = 'Existing Director Name'
+            db.session.commit()
+
+            seed_demo_data()
+            db.session.commit()
+
+            project = db.session.get(Projects, 'DEMO-PROJECT-001')
+            self.assertEqual(
+                initial_counts,
+                (
+                    Directors.query.count(),
+                    Professors.query.count(),
+                    Students.query.count(),
+                    Teams.query.count(),
+                    Projects.query.count(),
+                ),
+            )
+            self.assertEqual(director.director_name, 'Existing Director Name')
+            self.assertEqual(project.team.team_lead.stu_id, 'DEMO-STUDENT')
+            self.assertEqual(project.professor.prof_id, 'DEMO-PROF')
+            self.assertEqual(project.team.member_4_student.stu_id, 'DEMO-STUDENT-5')
+            self.assertEqual(Teams.query.filter_by(team_id='DEMO-TEAM-001').count(), 1)
+
+
+if __name__ == '__main__':
+    unittest.main()
